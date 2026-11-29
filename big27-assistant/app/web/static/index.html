@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIG 27 Trading Assistant</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#171f30;--line:#243049;--text:#e6ebf5;--mute:#8b97b1;
+--green:#26c281;--red:#ef5b5b;--amber:#f5b942;--blue:#4f8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;letter-spacing:.5px}
+header .tag{color:var(--mute);font-size:12px}
+header .sp{flex:1}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;background:var(--panel2);border:1px solid var(--line)}
+.live{color:var(--green)}.stale{color:var(--amber)}.bad{color:var(--red)}
+#banner{display:none;padding:8px 18px;font-size:13px}
+#banner.err{display:block;background:#3a1717;color:#ffb4b4}
+#banner.info{display:block;background:#2b2412;color:#f5d98b}
+.layout{display:grid;grid-template-columns:330px 1fr;gap:14px;padding:14px;min-height:calc(100vh - 60px)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute);margin:0 0 8px}
+input[type=text]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px}
+#results{max-height:210px;overflow:auto;margin-top:6px}
+.res{padding:6px 8px;border-radius:6px;cursor:pointer}
+.res:hover,.res.on{background:var(--panel2)}
+.res b{display:block}.res span{color:var(--mute);font-size:12px}
+.tfs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tfs label{border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer;background:var(--panel2);user-select:none}
+.tfs input{margin-right:5px}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:14px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--mute);padding:0 6px;font-size:18px}
+#picked{margin:8px 0;color:var(--mute)}#picked b{color:var(--text)}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
+.card.on{border-color:var(--blue)}
+.card .top{display:flex;align-items:center;gap:8px}
+.card .top b{font-size:15px}.card .top .sp{flex:1}
+.card .px{color:var(--mute);font-size:12px;margin:3px 0}
+.card .err{color:var(--red);font-size:12px}
+.tfchip{display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:6px;border:1px solid var(--line);font-size:12px}
+.tfchip.on{border-color:var(--blue)}
+.up{color:var(--green)}.down{color:var(--red)}.na{color:var(--mute)}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.head h2{margin:0;font-size:18px;color:var(--text);text-transform:none;letter-spacing:0}
+.tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--mute);padding:3px 10px;margin-right:4px;font-size:13px}
+.tabs button.on{color:#fff;border-color:var(--blue)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.opts label{border:1px solid var(--line);border-radius:14px;padding:2px 10px;cursor:pointer;background:var(--panel2);color:var(--mute);font-size:12px;user-select:none}.opts label.on{color:#fff;border-color:var(--blue)}.opts input{display:none}
+.livebar{font-size:12px;color:var(--mute);margin:0 0 6px}
+canvas{width:100%;height:430px;display:block;background:var(--panel);border-radius:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:1100px){.two{grid-template-columns:1fr}}
+.list{max-height:320px;overflow:auto}
+.row{padding:6px 4px;border-bottom:1px solid var(--line)}
+.row.fresh{background:#1b2a1f}
+.row .meta{color:var(--mute);font-size:12px}
+.row .ev{color:var(--mute);font-size:12px;margin-top:2px}
+.empty{color:var(--mute);padding:10px 4px}
+footer{color:var(--mute);font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>BIG 27 TRADING ASSISTANT</h1>
+  <span class="tag">BUILD. INNOVATE. GROW.</span>
+  <span class="sp"></span>
+  <span class="tag">Analysis only &ndash; no trades are placed</span>
+  <span id="srcchip" class="chip">connecting&hellip;</span>
+</header>
+<div id="banner"></div>
+<div class="layout">
+  <aside>
+    <div class="panel">
+      <h2>1. Find a market</h2>
+      <input id="q" type="text" placeholder="Search: btc, gold, eurusd, nas100&hellip;" autocomplete="off">
+      <div id="results"><div class="empty">Type a name to search every instrument your broker offers.</div></div>
+      <div id="picked">Selected: <b>none</b></div>
+      <h2>2. Timeframes</h2>
+      <div class="tfs" id="tfs"></div>
+      <button id="start" disabled>Start analysis</button>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Watching</h2>
+      <div id="watch"><div class="empty">Nothing yet. Pick a market and start.</div></div>
+    </div>
+  </aside>
+  <main>
+    <div class="panel">
+      <div class="head">
+        <h2 id="ctitle">No market selected</h2>
+        <span class="tabs" id="ctabs"></span>
+        <span id="cinfo" class="tag"></span>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="livebar" id="livebar"></div>
+      <canvas id="chart"></canvas>
+      <div class="tag" style="margin-top:6px">Clean view by default: candles + the nearest liquidity above/below price + the 3 nearest open gaps. Use the toggles above to add more. BSL = liquidity above, SSL = below, EQ = equal highs/lows.</div>
+    </div>
+    <div class="two">
+      <div class="panel"><h2>Live alerts (new since you started)</h2><div class="list" id="events"><div class="empty">Waiting for the next closed candle&hellip;</div></div></div>
+      <div class="panel"><h2>Latest detections on this chart</h2><div class="list" id="table"><div class="empty">&mdash;</div></div></div>
+    </div>
+    <footer>Detections use closed candles only and are neutral observations, not trade instructions. Times shown on the chart are broker server time.</footer>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const TFS = ["M1","M5","M15","M30","H1","H4","D1","W1"];
+let forming = null, picked = null, sel = {symbol: null, tf: null}, lastState = null, lastChart = null, seenSeq = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, body) {
+  const opt = body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : undefined;
+  const r = await fetch(path, opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const dec = p => { const a = Math.abs(p); return a >= 1000 ? 2 : a >= 10 ? 3 : a >= 1 ? 5 : 6; };
+const fmt = p => (p === null || p === undefined) ? "-" : Number(p).toFixed(dec(p));
+const utc = t => new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ");
+const where = d => d.zone_low !== null ? fmt(d.zone_low) + " - " + fmt(d.zone_high) : fmt(d.level);
+const trendHtml = t => t === "bullish" ? '<span class="up">&#9650; bullish</span>' : t === "bearish" ? '<span class="down">&#9660; bearish</span>' : '<span class="na">undetermined</span>';
+
+// ---- chart options (remembered) ----
+const OPT_DEFS = [["levels","Key levels",true],["fvg","Gaps (FVG)",true],["structure","BOS / MSS",false],["sweeps","Sweeps",false],["more","Show everything",false]];
+let opts = {};
+try { opts = JSON.parse(localStorage.getItem("big27opts") || "{}"); } catch (e) { opts = {}; }
+OPT_DEFS.forEach(([k,,d]) => { if (typeof opts[k] !== "boolean") opts[k] = d; });
+function renderOpts() {
+  $("opts").innerHTML = OPT_DEFS.map(([k,l]) => `<label class="${opts[k] ? "on" : ""}"><input type="checkbox" data-k="${k}">${l}</label>`).join("");
+  document.querySelectorAll("#opts label").forEach(el => el.onclick = e => {
+    e.preventDefault();
+    const k = el.querySelector("input").dataset.k; opts[k] = !opts[k];
+    try { localStorage.setItem("big27opts", JSON.stringify(opts)); } catch (err) {}
+    renderOpts(); drawChart(lastChart);
+  });
+}
+renderOpts();
+
+// ---- timeframes ----
+$("tfs").innerHTML = TFS.map(t => `<label><input type="checkbox" value="${t}" ${["M5","M15","H1","D1"].includes(t) ? "checked" : ""}>${t}</label>`).join("");
+
+// ---- search ----
+let qTimer = null;
+$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(search, 220); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const f = document.querySelector(".res"); if (f) f.click(); } });
+async function search() {
+  const q = $("q").value.trim();
+  if (!q) { $("results").innerHTML = '<div class="empty">Type a name to search every instrument your broker offers.</div>'; return; }
+  try {
+    const j = await api("/api/symbols?q=" + encodeURIComponent(q));
+    if (!j.results.length) {
+      $("results").innerHTML = '<div class="empty">' + (j.total === 0 ? "No symbol list yet - is MetaTrader 5 connected?" : "No match. Try a shorter name.") + "</div>";
+      return;
+    }
+    $("results").innerHTML = j.results.map(r => `<div class="res" data-n="${esc(r.name)}"><b>${esc(r.name)}</b><span>${esc(r.description || r.path)}</span></div>`).join("");
+    document.querySelectorAll(".res").forEach(el => el.onclick = () => pick(el.dataset.n));
+  } catch (e) { $("results").innerHTML = '<div class="empty bad">' + esc(e.message) + "</div>"; }
+}
+function pick(name) {
+  picked = name;
+  $("picked").innerHTML = "Selected: <b>" + esc(name) + "</b>";
+  $("start").disabled = false;
+  document.querySelectorAll(".res").forEach(el => el.classList.toggle("on", el.dataset.n === name));
+}
+$("start").onclick = async () => {
+  const tfs = [...document.querySelectorAll("#tfs input:checked")].map(i => i.value);
+  if (!picked) return;
+  if (!tfs.length) { alert("Pick at least one timeframe."); return; }
+  try {
+    await api("/api/watch", {symbol: picked, timeframes: tfs});
+    sel = {symbol: picked, tf: tfs.includes("M15") ? "M15" : tfs[0]};
+    lastChart = null; drawChart(null);
+    refreshState();
+  } catch (e) { alert(e.message); }
+};
+
+// ---- state / watchlist / alerts ----
+async function refreshState() {
+  try { lastState = await api("/api/state"); } catch (e) { return; }
+  const s = lastState;
+  const chip = $("srcchip"), banner = $("banner");
+  banner.className = ""; banner.textContent = "";
+  if (s.provider_error) { banner.className = "err"; banner.textContent = "Data source problem: " + s.provider_error; }
+  else if (!s.connected) { banner.className = "err"; banner.textContent = "Waiting for MetaTrader 5. Open the terminal and log in (or start the app with --demo)."; }
+  else if (s.provider === "demo") { banner.className = "info"; banner.textContent = "DEMO MODE: simulated prices, not real market data. Start without --demo for live MT5 data."; }
+  chip.textContent = s.connected ? (s.provider === "demo" ? "DEMO" : "MT5 connected") : "not connected";
+  chip.className = "chip " + (s.connected ? "live" : "bad");
+
+  if (!s.watching.find(w => w.symbol === sel.symbol)) {
+    if (s.watching.length) { sel = {symbol: s.watching[0].symbol, tf: s.watching[0].timeframes[0]}; lastChart = null; }
+    else { sel = {symbol: null, tf: null}; }
+  }
+  renderWatch(s.watching);
+  renderEvents(s.events);
+  renderTabs();
+}
+function renderWatch(list) {
+  if (!list.length) { $("watch").innerHTML = '<div class="empty">Nothing yet. Pick a market and start.</div>'; return; }
+  $("watch").innerHTML = list.map(w => {
+    const cls = w.feed === "LIVE" ? "live" : w.feed === "STALE" ? "stale" : "na";
+    const chips = w.timeframes.map(tf => {
+      const t = w.trends[tf];
+      const label = !w.ready[tf] ? "loading" : t === "bullish" ? '<span class="up">&#9650;</span>' : t === "bearish" ? '<span class="down">&#9660;</span>' : "-";
+      return `<span class="tfchip ${sel.symbol === w.symbol && sel.tf === tf ? "on" : ""}" data-s="${esc(w.symbol)}" data-t="${tf}">${tf} ${label}</span>`;
+    }).join("");
+    return `<div class="card ${sel.symbol === w.symbol ? "on" : ""}" data-s="${esc(w.symbol)}">
+      <div class="top"><b>${esc(w.symbol)}</b><span class="chip ${cls}">${w.feed}</span><span class="sp"></span><button class="ghost" data-x="${esc(w.symbol)}" title="Stop watching">&times;</button></div>
+      <div class="px">${w.bid !== null ? "bid " + fmt(w.bid) + " &middot; ask " + fmt(w.ask) + " &middot; spread " + fmt(w.spread) : "no quote yet"}</div>
+      <div>${chips}</div>${w.error ? '<div class="err">' + esc(w.error) + "</div>" : ""}</div>`;
+  }).join("");
+  document.querySelectorAll(".card").forEach(el => el.onclick = e => {
+    if (e.target.dataset.x) return;
+    const tf = e.target.dataset.t || (lastState.watching.find(w => w.symbol === el.dataset.s) || {timeframes: ["M5"]}).timeframes[0];
+    selectChart(el.dataset.s, tf);
+  });
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = async e => { e.stopPropagation(); await api("/api/unwatch", {symbol: b.dataset.x}); refreshState(); });
+}
+function selectChart(symbol, tf) { sel = {symbol, tf}; lastChart = null; drawChart(null); renderWatch(lastState.watching); renderTabs(); loadChart(); }
+function renderTabs() {
+  const w = lastState && lastState.watching.find(x => x.symbol === sel.symbol);
+  $("ctitle").textContent = sel.symbol ? sel.symbol : "No market selected";
+  $("ctabs").innerHTML = w ? w.timeframes.map(tf => `<button class="${tf === sel.tf ? "on" : ""}" data-t="${tf}">${tf}</button>`).join("") : "";
+  document.querySelectorAll("#ctabs button").forEach(b => b.onclick = () => selectChart(sel.symbol, b.dataset.t));
+}
+function renderEvents(events) {
+  if (seenSeq === null) seenSeq = events.length ? events[0].seq : 0;
+  const fresh = events.filter(e => e.seq > seenSeq).length;
+  if (!events.length) { $("events").innerHTML = '<div class="empty">Waiting for the next closed candle&hellip;</div>'; return; }
+  $("events").innerHTML = events.map(e => rowHtml(e, true)).join("");
+  if (fresh && document.hidden) document.title = "(" + fresh + ") BIG 27 Trading Assistant";
+  if (events.length) seenSeq = Math.max(seenSeq, events[0].seq);
+}
+function rowHtml(d, isEvent) {
+  const when = isEvent ? new Date(d.received * 1000).toLocaleTimeString() : utc(d.time);
+  const was = d.previous_status ? " (was " + esc(d.previous_status) + ")" : "";
+  const kind = isEvent ? (d.kind === "new" ? "NEW " : "UPDATE ") : "";
+  const cls = isEvent && seenSeq !== null && d.seq > seenSeq ? "row fresh" : "row";
+  return `<div class="${cls}"><div><b>${kind}${esc(d.type)}</b> <span class="${d.direction === "bullish" ? "up" : "down"}">${esc(d.direction)}</span> &middot; ${esc(d.status)}${was} &middot; ${where(d)}</div>
+    <div class="meta">${isEvent ? esc(d.symbol) + " " + esc(d.timeframe) + " &middot; " : ""}${when}</div><div class="ev">${esc(d.evidence)}</div></div>`;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = "BIG 27 Trading Assistant"; });
+
+// ---- chart ----
+async function loadChart() {
+  if (!sel.symbol) { drawChart(null); return; }
+  try {
+    const d = await api("/api/chart?symbol=" + encodeURIComponent(sel.symbol) + "&tf=" + sel.tf);
+    if (d.symbol && (d.symbol !== sel.symbol || d.timeframe !== sel.tf)) return;
+    lastChart = d; forming = null; drawChart(d);
+    $("cinfo").innerHTML = d.ready ? "trend " + trendHtml(d.trend) + " &middot; close " + fmt(d.last_close) + " &middot; ATR " + fmt(d.atr) : "";
+    $("table").innerHTML = d.ready && d.table.length ? d.table.map(x => rowHtml(x, false)).join("") : '<div class="empty">No detections yet.</div>';
+  } catch (e) { /* ignore transient errors */ }
+}
+function drawChart(d) {
+  const cv = $("chart"), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  g.font = "12px system-ui, sans-serif";
+  if (!d || !d.ready) {
+    g.fillStyle = "#8b97b1"; g.textAlign = "center";
+    g.fillText(sel.symbol ? "Loading history and running first analysis..." : "Search for a market on the left, pick it, then press Start analysis.", W / 2, H / 2);
+    return;
+  }
+  const cs = d.candles.slice(); if (forming && forming[0] > cs[cs.length - 1][0]) cs.push(forming); const n = cs.length, pad = {l: 8, r: 84, t: 12, b: 22};
+  let lo = Infinity, hi = -Infinity;
+  for (const c of cs) { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); }
+  const m = (hi - lo) * 0.06 || 1; lo -= m; hi += m;
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, xw = pw / n;
+  const X = i => pad.l + (i + 0.5) * xw, Y = p => pad.t + (hi - p) / (hi - lo) * ph;
+  const idx = new Map(cs.map((c, i) => [c[0], i])); const lastPx = cs[n - 1][4];
+  g.textAlign = "left";
+  // grid + price axis
+  g.strokeStyle = "#1c2640"; g.fillStyle = "#8b97b1"; g.lineWidth = 1;
+  for (let k = 0; k <= 5; k++) {
+    const p = lo + (hi - lo) * k / 5, y = Y(p);
+    g.beginPath(); g.moveTo(pad.l, y); g.lineTo(W - pad.r, y); g.stroke();
+    g.fillText(fmt(p), W - pad.r + 6, y + 4);
+  }
+  for (let k = 0; k <= 5; k++) { const i = Math.floor(k * (n - 1) / 5); g.fillText(["D1","W1"].includes(d.timeframe) ? utc(cs[i][0]).slice(0, 5) : utc(cs[i][0]).slice(6), Math.max(2, X(i) - 14), H - 6); }
+  // open FVG boxes
+  let fv = d.fvgs.slice().sort((a, b) => Math.abs((a.zone_low + a.zone_high) / 2 - lastPx) - Math.abs((b.zone_low + b.zone_high) / 2 - lastPx));
+  fv = !opts.fvg ? [] : opts.more ? fv : fv.slice(0, 3);
+  for (const f of fv) {
+    const i = idx.get(f.time); if (i === undefined) continue;
+    const x0 = X(Math.max(0, i - 2)) - xw / 2, y0 = Y(f.zone_high), y1 = Y(f.zone_low);
+    g.fillStyle = f.direction === "bullish" ? "rgba(38,194,129,.18)" : "rgba(239,91,91,.18)";
+    g.fillRect(x0, y0, W - pad.r - x0, Math.max(1, y1 - y0));
+    g.fillStyle = f.direction === "bullish" ? "#26c281" : "#ef5b5b";
+    g.fillText(f.status === "partially_filled" ? "FVG (part)" : "FVG", x0 + 3, y0 + 11);
+  }
+  // untouched liquidity levels
+  g.setLineDash([5, 4]);
+  let lvls = d.levels.slice();
+  if (!opts.levels) lvls = [];
+  else if (!opts.more) {
+    const above = lvls.filter(l => l.price > lastPx).sort((a, b) => a.price - b.price)[0];
+    const below = lvls.filter(l => l.price < lastPx).sort((a, b) => b.price - a.price)[0];
+    lvls = [above, below].filter(Boolean);
+  }
+  for (const l of lvls) {
+    if (l.price < lo || l.price > hi) continue;
+    const y = Y(l.price);
+    g.strokeStyle = l.kind === "BSL" ? "#f5b942" : "#4f8cff"; g.fillStyle = g.strokeStyle;
+    g.beginPath(); g.moveTo(pad.l, y); g.lineTo(W - pad.r, y); g.stroke();
+    g.fillText(l.kind + (l.source === "equal" ? " EQ " : " ") + fmt(l.price), W - pad.r + 6, y - 3);
+  }
+  g.setLineDash([]);
+  // candles
+  for (let i = 0; i < n; i++) {
+    const [, o, h, l, c] = cs[i], up = c >= o, x = X(i), bw = Math.max(1, xw * 0.68);
+    g.strokeStyle = g.fillStyle = up ? "#26c281" : "#ef5b5b";
+    g.beginPath(); g.moveTo(x, Y(h)); g.lineTo(x, Y(l)); g.stroke();
+    g.fillRect(x - bw / 2, Math.min(Y(o), Y(c)), bw, Math.max(1, Math.abs(Y(o) - Y(c))));
+  }
+  // structure / sweep markers
+  g.font = "bold 10px system-ui, sans-serif";
+  const mks = d.markers.filter(m => opts.more || (m.type === "SWEEP" ? opts.sweeps : opts.structure));
+  const recent = opts.more ? mks : mks.slice(-8);
+  for (const mk of recent) {
+    const i = idx.get(mk.time); if (i === undefined) continue;
+    const bull = mk.direction === "bullish";
+    const label = mk.type === "SWEEP" ? (mk.status === "possible" ? "SWP?" : "SWP") : mk.type;
+    g.fillStyle = bull ? "#26c281" : "#ef5b5b";
+    g.fillText(label, X(i) - 10, bull ? Y(cs[i][3]) + 12 : Y(cs[i][2]) - 5);
+  }
+  // last price line
+  const yl = Y(lastPx);
+  g.setLineDash([2, 3]); g.strokeStyle = "#e6ebf5"; g.beginPath(); g.moveTo(pad.l, yl); g.lineTo(W - pad.r, yl); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#e6ebf5"; g.font = "bold 12px system-ui, sans-serif"; g.fillText(fmt(lastPx), W - pad.r + 6, yl + 4);
+}
+window.addEventListener("resize", () => drawChart(lastChart));
+
+async function liveTick() {
+  if (!sel.symbol || !lastChart || !lastChart.ready) return;
+  try {
+    const l = await api("/api/live?symbol=" + encodeURIComponent(sel.symbol) + "&tf=" + sel.tf);
+    if (l.symbol !== sel.symbol || l.timeframe !== sel.tf) return;
+    if (l.closed_time && l.closed_time !== lastChart.closed_time) { loadChart(); }   // a candle just closed -> full refresh
+    forming = l.forming;
+    const age = l.tick_age;
+    const ageTxt = age === null ? "no ticks yet" : age < 5 ? "live" : "last tick " + Math.round(age) + "s ago";
+    const cls = l.feed === "LIVE" ? "up" : l.feed === "STALE" ? "bad" : "na";
+    $("livebar").innerHTML = l.bid !== null ? `<span class="${cls}"><b>${l.feed}</b></span> &middot; ${ageTxt} &middot; bid <b>${fmt(l.bid)}</b> &middot; ask <b>${fmt(l.ask)}</b> &middot; spread ${fmt(l.spread)}` : "waiting for first quote...";
+    drawChart(lastChart);
+  } catch (e) { /* transient */ }
+}
+setInterval(refreshState, 2000);
+setInterval(loadChart, 15000);
+setInterval(liveTick, 1000);
+refreshState(); drawChart(null);
+</script>
+</body>
+</html>

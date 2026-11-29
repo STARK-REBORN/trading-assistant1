@@ -1,0 +1,2 @@
+# Engine and tests need NO third-party packages (standard library only).
+MetaTrader5   # Windows only: needed for scripts/fetch_candles.py
